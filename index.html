@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="id" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="google" content="notranslate">
+    <title>UAS Genap - SMPN 38 Bandar Lampung</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Anti-Cheat Styles */
+        body {
+            user-select: none; /* Cegah block/copy text */
+            -webkit-user-select: none;
+            -ms-user-select: none;
+            -webkit-touch-callout: none; /* Cegah long press di mobile */
+        }
+        
+        /* Sembunyikan elemen secara default */
+        .hidden-screen { display: none !important; }
+        
+        .grid-soal-btn {
+            width: 40px; height: 40px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; font-weight: bold; font-size: 14px;
+        }
+        .answered { background-color: #10B981; color: white; border: none; }
+        .unanswered { background-color: #E5E7EB; color: #374151; border: 1px solid #D1D5DB; }
+        .current-num { border: 3px solid #3B82F6; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans min-h-screen" oncontextmenu="return false;">
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md">
+            <div class="text-center mb-6">
+                <!-- Logo fallback jika error load -->
+                <div class="w-16 h-16 mx-auto mb-3 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 font-bold text-2xl">
+                    38
+                </div>
+                <h1 class="text-xl font-bold text-gray-900">UJIAN AKHIR SEMESTER GENAP</h1>
+                <h2 class="text-lg font-semibold text-blue-600">SMPN 38 BANDAR LAMPUNG</h2>
+                <p class="text-sm text-gray-500 mt-2">Mata Pelajaran: Bahasa Inggris Kelas 7</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap Siswa</label>
+                    <input type="text" id="student-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan nama lengkap" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Kelas</label>
+                    <select id="student-class" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" required>
+                        <option value="">-- Pilih Kelas --</option>
+                        <option value="7 A">7 A</option>
+                        <option value="7 B">7 B</option>
+                        <option value="7 C">7 C</option>
+                        <option value="7 D">7 D</option>
+                        <option value="7 E">7 E</option>
+                        <option value="7 F">7 F</option>
+                    </select>
+                </div>
+                
+                <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-200 text-xs text-yellow-800">
+                    <strong>Peringatan Keamanan:</strong><br>
+                    1. Jangan keluar dari aplikasi/tab saat ujian berlangsung.<br>
+                    2. Peringatan maksimal 2 kali. Pelanggaran ke-3 otomatis SUBMIT.<br>
+                    3. Dilarang Screenshot/Copy Paste.
+                </div>
+
+                <button onclick="startExam()" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition">
+                    MULAI UJIAN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. EXAM SCREEN -->
+    <div id="exam-screen" class="hidden-screen flex flex-col h-screen bg-gray-100">
+        <!-- Header -->
+        <header class="bg-white shadow-sm p-4 flex justify-between items-center sticky top-0 z-10">
+            <div>
+                <p id="info-name" class="font-bold text-gray-800 leading-tight">Nama Siswa</p>
+                <p id="info-class" class="text-xs text-gray-500">Kelas 7</p>
+            </div>
+            <div class="text-right flex items-center gap-2 bg-red-50 px-3 py-1 rounded-lg border border-red-100">
+                <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span id="timer" class="font-bold text-lg text-red-600">90:00</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-4 pb-24">
+            <div class="bg-white p-5 rounded-xl shadow-sm mb-4 max-w-2xl mx-auto border border-gray-100">
+                <div class="flex justify-between items-center border-b pb-3 mb-4">
+                    <h3 class="font-bold text-lg text-blue-700 bg-blue-50 px-3 py-1 rounded-md" id="question-number">Soal 1 / 50</h3>
+                    <button onclick="toggleQuestionList()" class="text-sm bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg text-gray-700 font-bold flex items-center gap-2 border border-gray-200">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
+                        Daftar Soal
+                    </button>
+                </div>
+                
+                <div id="question-text" class="text-gray-800 font-medium mb-6 whitespace-pre-wrap leading-relaxed text-lg">
+                    <!-- Teks pertanyaan akan muncul di sini -->
+                </div>
+
+                <div id="options-container" class="space-y-3">
+                    <!-- Opsi jawaban akan di-render di sini -->
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Navigation -->
+        <footer class="bg-white border-t p-4 fixed bottom-0 w-full flex justify-between items-center z-10">
+            <button onclick="prevQuestion()" id="btn-prev" class="px-6 py-3 bg-gray-200 text-gray-700 font-bold rounded-lg disabled:opacity-50">Sebelumnya</button>
+            <button onclick="submitExamConfirm()" id="btn-submit" class="hidden px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-md">Selesai & Kumpul</button>
+            <button onclick="nextQuestion()" id="btn-next" class="px-6 py-3 bg-blue-600 text-white font-bold rounded-lg shadow-md">Selanjutnya</button>
+        </footer>
+    </div>
+
+    <!-- 3. QUESTION LIST MODAL -->
+    <div id="question-list-modal" class="hidden-screen fixed inset-0 bg-black bg-opacity-60 z-40 flex flex-col justify-end transition-opacity">
+        <div class="bg-white w-full rounded-t-2xl p-5 max-h-[80vh] flex flex-col shadow-2xl">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="font-bold text-lg">Navigasi Daftar Soal</h3>
+                <button onclick="toggleQuestionList()" class="p-2 bg-gray-100 rounded-full text-gray-500 font-bold text-xl leading-none">&times;</button>
+            </div>
+            <div class="flex gap-4 mb-4 text-sm justify-center">
+                <div class="flex items-center gap-1"><span class="w-4 h-4 bg-green-500 inline-block rounded border border-green-600"></span> Sudah</div>
+                <div class="flex items-center gap-1"><span class="w-4 h-4 bg-gray-200 inline-block rounded border border-gray-300"></span> Belum</div>
+            </div>
+            <div id="question-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-3 overflow-y-auto pb-4">
+                <!-- Grid soal di-render di sini -->
+            </div>
+            <button onclick="submitExamConfirm()" class="w-full bg-green-600 text-white font-bold py-4 rounded-xl mt-4 shadow-lg text-lg">KUMPULKAN UJIAN SEKARANG</button>
+        </div>
+    </div>
+
+    <!-- 4. CUSTOM MODAL (PENGGANTI ALERT/CONFIRM) -->
+    <div id="custom-modal" class="hidden-screen fixed inset-0 z-[60] bg-black bg-opacity-70 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl transform transition-all">
+            <h2 id="modal-title" class="text-xl font-bold mb-2"></h2>
+            <p id="modal-message" class="text-gray-700 mb-6 font-medium text-sm"></p>
+            <div id="modal-buttons" class="flex gap-3 justify-center w-full">
+                <!-- Tombol disuntikkan lewat JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. WARNING MODAL (Khusus Deteksi Keluar) -->
+    <div id="warning-modal" class="hidden-screen fixed inset-0 z-[50] bg-black bg-opacity-80 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl p-6 max-w-sm w-full text-center border-4 border-red-500">
+            <svg class="w-16 h-16 text-red-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            <h2 class="text-2xl font-bold text-red-600 mb-2">PERINGATAN!</h2>
+            <p id="warning-message" class="text-gray-800 mb-6 font-bold bg-red-50 p-3 rounded-lg border border-red-100">Anda terdeteksi keluar dari layar ujian!</p>
+            <button onclick="closeWarning()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-lg shadow-lg">Kembali ke Ujian</button>
+        </div>
+    </div>
+
+    <!-- 6. RESULT SCREEN -->
+    <div id="result-screen" class="hidden-screen min-h-screen bg-gray-100 p-4 pb-10">
+        <div class="max-w-3xl mx-auto">
+            <div class="bg-white p-6 rounded-xl shadow-md text-center mb-6 mt-4">
+                <h2 class="text-2xl font-bold text-gray-800 mb-1">HASIL UJIAN</h2>
+                <p class="text-gray-500 mb-6 font-medium">Ujian Akhir Semester Genap Bahasa Inggris</p>
+                
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div class="bg-green-50 p-4 rounded-xl border border-green-200">
+                        <p class="text-sm text-green-700 font-bold mb-1">Benar</p>
+                        <p id="res-benar" class="text-3xl font-black text-green-700">0</p>
+                    </div>
+                    <div class="bg-red-50 p-4 rounded-xl border border-red-200">
+                        <p class="text-sm text-red-700 font-bold mb-1">Salah</p>
+                        <p id="res-salah" class="text-3xl font-black text-red-700">0</p>
+                    </div>
+                    <div class="bg-blue-50 p-4 rounded-xl border border-blue-200 shadow-inner">
+                        <p class="text-sm text-blue-700 font-bold mb-1">Skor Total</p>
+                        <p id="res-nilai" class="text-4xl font-black text-blue-700">0</p>
+                    </div>
+                </div>
+                <div class="text-left text-sm text-gray-800 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                    <p class="mb-1"><strong>Nama :</strong> <span id="res-name"></span></p>
+                    <p class="mb-2"><strong>Kelas :</strong> <span id="res-class"></span></p>
+                    <div class="border-t pt-2 mt-2">
+                        <p id="sync-status" class="text-blue-600 font-bold">📡 Menyimpan data ke server...</p>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="font-bold text-xl mb-4 text-gray-800 flex items-center gap-2">
+                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Pembahasan Jawaban
+            </h3>
+            <div id="review-container" class="space-y-4">
+                <!-- Review jawaban di-render di sini -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI SPREADSHEET ---
+        const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbwWk1ROFjWTDCALKnUntmKdUqZjjtSnSV07kd0wNiFvW46nZxYmmKOsWbAELhqsVmLcQw/exec"; 
+        
+        // --- DATA SOAL (50 Soal) ---
+        const questionsData = [
+            // Dialog (1-10)
+            { id: 1, q: "Rina: Good morning, Sir.\nMr. Budi: ..., Rina. How are you today?", options: ["Good night", "Good morning", "Good bye", "Good evening"], answer: 1, exp: "Respon untuk 'Good morning' adalah 'Good morning'." },
+            { id: 2, q: "Andi is going to sleep. He says to his mother: '...' ", options: ["Good morning", "Good afternoon", "Good evening", "Good night"], answer: 3, exp: "'Good night' digunakan sebagai salam perpisahan sebelum tidur." },
+            { id: 3, q: "Sinta: I am sorry I broke your pencil.\nDina: ...", options: ["You are welcome", "Never mind", "Thank you", "Good bye"], answer: 1, exp: "'Never mind' (tidak apa-apa) adalah respon yang tepat untuk permintaan maaf." },
+            { id: 4, q: "Rudi: Thank you for helping me with the homework.\nNisa: ...", options: ["I am sorry", "You are welcome", "See you later", "That's too bad"], answer: 1, exp: "Respon untuk ucapan terima kasih adalah 'You are welcome'." },
+            { id: 5, q: "Teacher: See you tomorrow, students.\nStudents: ...", options: ["See you", "Thank you", "Sorry", "Hello"], answer: 0, exp: "Respon untuk 'See you tomorrow' adalah 'See you'." },
+            { id: 6, q: "Dika: How do you do?\nRaka: ...", options: ["I am fine", "How are you", "How do you do", "Nice to meet you"], answer: 2, exp: "Salam 'How do you do?' dijawab dengan 'How do you do?' pada pertemuan pertama." },
+            { id: 7, q: "Mother: Can you help me sweep the floor?\nAni: ..., Mom. I will do it right now.", options: ["No, I can't", "Sure", "I am sorry", "Thank you"], answer: 1, exp: "Ani setuju membantu, jadi respon yang tepat adalah 'Sure' (Tentu)." },
+            { id: 8, q: "You accidentally step on someone's foot. What should you say?", options: ["Thank you", "Excuse me", "I am sorry", "You're welcome"], answer: 2, exp: "Saat tidak sengaja menginjak kaki orang, kita harus meminta maaf ('I am sorry')." },
+            { id: 9, q: "Gita wants to go to the toilet during the class. She says to the teacher: '...' ", options: ["May I go to the toilet, please?", "Can you help me?", "I am going out.", "Thank you, Sir."], answer: 0, exp: "Kalimat meminta izin yang sopan adalah 'May I go to the toilet, please?'." },
+            { id: 10, q: "Fajar: I have to go now. Bye, Aldo!\nAldo: ...", options: ["Hello", "Good morning", "Bye, take care", "Nice to meet you"], answer: 2, exp: "Balasan untuk salam perpisahan 'Bye' adalah 'Bye, take care'." },
+            
+            // Descriptive Text (11-20)
+            { id: 11, q: "Read the text:\nI have a new cat. Its name is Miko. It has soft white fur and blue eyes. It likes to eat fish and sleep on the sofa.\nWhat is the color of Miko's fur?", options: ["Black", "Brown", "White", "Blue"], answer: 2, exp: "Di teks tertulis 'It has soft white fur' (Bulu putih yang lembut)." },
+            { id: 12, q: "Based on the text about Miko, what does Miko like to do?", options: ["Catch mice", "Eat fish and sleep", "Play with ball", "Run around the house"], answer: 1, exp: "Di teks tertulis 'It likes to eat fish and sleep on the sofa'." },
+            { id: 13, q: "My father is a doctor. He works in the hospital. He helps sick people. He is very kind and patient.\nWhere does the writer's father work?", options: ["School", "Hospital", "Post office", "Police station"], answer: 1, exp: "Tertulis 'He works in the hospital'." },
+            { id: 14, q: "Based on the text above, what is the character of the father?", options: ["Angry", "Lazy", "Kind and patient", "Cruel"], answer: 2, exp: "Tertulis 'He is very kind and patient'." },
+            { id: 15, q: "Look at the elephant! It is very big. It has a long ... and big ears.", options: ["Tail", "Trunk", "Neck", "Leg"], answer: 1, exp: "Gajah memiliki belalai yang panjang (long trunk)." },
+            { id: 16, q: "A giraffe is a tall animal. It has a very long ... to reach leaves on high trees.", options: ["Tail", "Nose", "Neck", "Ear"], answer: 2, exp: "Jerapah memiliki leher panjang (long neck) untuk menggapai daun." },
+            { id: 17, q: "This room is my favorite place. There is a bed, a pillow, a blanket, and a wardrobe. What room is it?", options: ["Kitchen", "Bathroom", "Living room", "Bedroom"], answer: 3, exp: "Kamar yang berisi kasur, bantal, selimut, dan lemari pakaian adalah kamar tidur (Bedroom)." },
+            { id: 18, q: "My mother cooks food in the ...", options: ["Garage", "Kitchen", "Bedroom", "Bathroom"], answer: 1, exp: "Tempat untuk memasak adalah dapur (Kitchen)." },
+            { id: 19, q: "The library is very ... students must not make any noise.", options: ["Noisy", "Crowded", "Quiet", "Dirty"], answer: 2, exp: "Perpustakaan sangat tenang (Quiet), sehingga siswa tidak boleh berisik." },
+            { id: 20, q: "Mr. Jack is a postman. He delivers ... to people's houses everyday.", options: ["Food", "Letters", "Clothes", "Medicine"], answer: 1, exp: "Tukang pos (postman) mengantarkan surat (letters)." },
+
+            // Procedure Text (21-30)
+            { id: 21, q: "How to Make a Cup of Tea\nFirst, boil some water.\nSecond, put a tea bag in a cup.\nThird, pour the hot water into the cup.\nNext, add some sugar.\nFinally, stir it well.\nWhat should we do after putting a tea bag in a cup?", options: ["Add sugar", "Boil water", "Pour hot water", "Stir it well"], answer: 2, exp: "Setelah 'put a tea bag' (Second), langkah selanjutnya adalah 'pour the hot water' (Third)." },
+            { id: 22, q: "Based on the text 'How to Make a Cup of Tea', what is the last step?", options: ["Add sugar", "Boil water", "Stir it well", "Drink the tea"], answer: 2, exp: "Langkah terakhir (Finally) adalah 'stir it well' (aduk rata)." },
+            { id: 23, q: "To make a glass of orange juice, you need an orange, water, ice cubes, and a ... to blend them.", options: ["Stove", "Frying pan", "Blender", "Knife"], answer: 2, exp: "Alat untuk mencampur/menghaluskan jus adalah blender." },
+            { id: 24, q: "Turn on the computer by pressing the ... button.", options: ["Power", "Volume", "Delete", "Shift"], answer: 0, exp: "Untuk menyalakan komputer, kita menekan tombol Power." },
+            { id: 25, q: "Wash the vegetables ... you cut them.", options: ["After", "Before", "While", "During"], answer: 1, exp: "Cucilah sayuran 'sebelum' (Before) dipotong agar bersih." },
+            { id: 26, q: "In the recipe, 'stir well' means we have to ...", options: ["Cook it fast", "Mix it completely", "Drink it soon", "Cut it to pieces"], answer: 1, exp: "'Stir well' (aduk rata) bermakna mencampurnya secara menyeluruh (mix it completely)." },
+            { id: 27, q: "Which tool is used to cut vegetables?", options: ["Spoon", "Fork", "Plate", "Knife"], answer: 3, exp: "Alat untuk memotong adalah pisau (Knife)." },
+            { id: 28, q: "How to Turn Off a TV\n1. Press the power button on the remote.\n2. Unplug the cable from the socket if necessary.\nThe text tells us about...", options: ["How to watch TV", "How to turn off a TV", "How to fix a TV", "How to buy a TV"], answer: 1, exp: "Judul dan isinya menjelaskan cara mematikan TV (How to turn off a TV)." },
+            { id: 29, q: "Pour the hot water ... the glass.", options: ["Into", "Under", "Above", "On"], answer: 0, exp: "Kata depan yang tepat untuk menuangkan air ke dalam gelas adalah 'Into'." },
+            { id: 30, q: "Boil the water until it is ...", options: ["Cold", "Warm", "Hot and bubbling", "Sweet"], answer: 2, exp: "Rebus air sampai mendidih (Hot and bubbling)." },
+
+            // Past Tense (31-40)
+            { id: 31, q: "I ... a movie in the cinema yesterday.", options: ["Watch", "Watches", "Watched", "Watching"], answer: 2, exp: "Kalimat lampau (yesterday) menggunakan Verb 2: 'Watched'." },
+            { id: 32, q: "They ... to Bali last holiday.", options: ["Go", "Goes", "Went", "Gone"], answer: 2, exp: "Bentuk lampau dari kata kerja Go adalah 'Went'." },
+            { id: 33, q: "She ... not study English last night.", options: ["Do", "Does", "Did", "Is"], answer: 2, exp: "Kalimat negatif Simple Past menggunakan 'Did not'." },
+            { id: 34, q: "... you play football yesterday afternoon?", options: ["Do", "Did", "Are", "Were"], answer: 1, exp: "Kalimat tanya Simple Past menggunakan kata bantu 'Did'." },
+            { id: 35, q: "My mother ... a delicious cake two days ago.", options: ["Make", "Makes", "Making", "Made"], answer: 3, exp: "Bentuk lampau (Verb 2) dari Make adalah 'Made'." },
+            { id: 36, q: "We ... very happy at the party last night.", options: ["Was", "Were", "Are", "Is"], answer: 1, exp: "To be lampau untuk subjek We adalah 'Were'." },
+            { id: 37, q: "He ... a letter to his friend last week.", options: ["Write", "Wrote", "Written", "Writes"], answer: 1, exp: "Bentuk lampau (Verb 2) dari Write adalah 'Wrote'." },
+            { id: 38, q: "I did not ... to school because I was sick yesterday.", options: ["Go", "Went", "Goes", "Going"], answer: 0, exp: "Setelah 'did not', kata kerja harus kembali ke Verb 1 ('Go')." },
+            { id: 39, q: "What did you ... for breakfast this morning?", options: ["Eat", "Ate", "Eaten", "Eats"], answer: 0, exp: "Dalam kalimat tanya dengan 'did', kata kerjanya adalah Verb 1 ('Eat')." },
+            { id: 40, q: "The students ... the museum last month.", options: ["Visit", "Visits", "Visited", "Visiting"], answer: 2, exp: "Keterangan waktu lampau (last month), menggunakan Verb 2 'Visited'." },
+
+            // Mixed Grammar & Vocab (41-50)
+            { id: 41, q: "Today is Wednesday. Tomorrow is ...", options: ["Tuesday", "Thursday", "Friday", "Monday"], answer: 1, exp: "Hari setelah Rabu (Wednesday) adalah Kamis (Thursday)." },
+            { id: 42, q: "It is 07:15. What time is it in English?", options: ["A quarter past seven", "A quarter to seven", "Half past seven", "Seven fifteen past"], answer: 0, exp: "07:15 dibaca 'A quarter (15 menit) past (lewat) seven (7)'." },
+            { id: 43, q: "My father's brother is my ...", options: ["Grandfather", "Cousin", "Uncle", "Nephew"], answer: 2, exp: "Saudara laki-laki dari ayah adalah Paman (Uncle)." },
+            { id: 44, q: "My mother's daughter is my ...", options: ["Sister", "Aunt", "Niece", "Brother"], answer: 0, exp: "Anak perempuan ibu adalah saudara perempuan (Sister)." },
+            { id: 45, q: "There ... a book on the table.", options: ["Is", "Are", "Am", "Be"], answer: 0, exp: "Benda tunggal (a book) menggunakan to be 'Is'." },
+            { id: 46, q: "There ... many students in the classroom.", options: ["Is", "Are", "Am", "Be"], answer: 1, exp: "Benda jamak (many students) menggunakan to be 'Are'." },
+            { id: 47, q: "I have a book. This book is ...", options: ["My", "Me", "Mine", "I"], answer: 2, exp: "Kata ganti kepunyaan mutlak (Possessive Pronoun) untuk I adalah 'Mine'." },
+            { id: 48, q: "We buy meat and chicken at the ...", options: ["Bakery", "Butcher", "Pharmacy", "Library"], answer: 1, exp: "Tempat membeli daging adalah toko daging (Butcher)." },
+            { id: 49, q: "February is the ... month of the year.", options: ["First", "Second", "Third", "Fourth"], answer: 1, exp: "Februari adalah bulan kedua (Second)." },
+            { id: 50, q: "Look at the dark clouds. It is going to ...", options: ["Snow", "Shine", "Rain", "Dry"], answer: 2, exp: "Awan gelap menandakan akan turun hujan (Rain)." }
+        ];
+
+        // --- STATE VARIABLES ---
+        let currentStudent = { name: "", class: "" };
+        let currentQuestionIdx = 0;
+        let studentAnswers = new Array(questionsData.length).fill(null);
+        let warningCount = 0;
+        let examTimer;
+        let timeLeft = 90 * 60; // 90 menit dalam detik
+        let examActive = false;
+
+        // --- DOM ELEMENTS ---
+        const screens = {
+            login: document.getElementById('login-screen'),
+            exam: document.getElementById('exam-screen'),
+            result: document.getElementById('result-screen'),
+            warning: document.getElementById('warning-modal'),
+            qList: document.getElementById('question-list-modal'),
+            customModal: document.getElementById('custom-modal')
+        };
+
+        // --- CUSTOM MODAL FUNCTION (PENGGANTI ALERT & CONFIRM) ---
+        function showModal(title, message, type, callback) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').innerHTML = message;
+            const btnContainer = document.getElementById('modal-buttons');
+            btnContainer.innerHTML = '';
+
+            if (type === 'alert') {
+                document.getElementById('modal-title').className = 'text-2xl font-bold mb-2 text-red-600';
+                btnContainer.innerHTML = `<button onclick="closeCustomModal()" class="px-6 py-3 bg-blue-600 text-white font-bold rounded-xl w-full shadow-md">Tutup & Mengerti</button>`;
+            } 
+            else if (type === 'confirm') {
+                document.getElementById('modal-title').className = 'text-2xl font-bold mb-2 text-yellow-600';
+                
+                const btnCancel = document.createElement('button');
+                btnCancel.className = 'px-4 py-3 bg-gray-200 text-gray-800 font-bold rounded-xl w-1/2 hover:bg-gray-300';
+                btnCancel.textContent = 'Batal';
+                btnCancel.onclick = closeCustomModal;
+
+                const btnOk = document.createElement('button');
+                btnOk.className = 'px-4 py-3 bg-green-600 text-white font-bold rounded-xl w-1/2 shadow-md hover:bg-green-700';
+                btnOk.textContent = 'Ya, Kumpul';
+                btnOk.onclick = () => {
+                    closeCustomModal();
+                    if(callback) callback();
+                };
+
+                btnContainer.appendChild(btnCancel);
+                btnContainer.appendChild(btnOk);
+            }
+            screens.customModal.classList.remove('hidden-screen');
+        }
+
+        function closeCustomModal() {
+            screens.customModal.classList.add('hidden-screen');
+        }
+
+
+        // --- FUNCTIONS UTAMA ---
+        function startExam() {
+            const name = document.getElementById('student-name').value.trim();
+            const cls = document.getElementById('student-class').value;
+
+            if (!name || !cls) {
+                showModal('Data Belum Lengkap', 'Harap isi <b>Nama</b> dan <b>Kelas</b> Anda terlebih dahulu!', 'alert');
+                return;
+            }
+
+            // Request Fullscreen
+            let elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(err => console.log(err));
+            } else if (elem.webkitRequestFullscreen) { /* Safari */
+                elem.webkitRequestFullscreen().catch(err => console.log(err));
+            }
+
+            currentStudent = { name, class: cls };
+            document.getElementById('info-name').textContent = name;
+            document.getElementById('info-class').textContent = "Kelas " + cls;
+
+            screens.login.classList.add('hidden-screen');
+            screens.exam.classList.remove('hidden-screen');
+            
+            examActive = true;
+            generateQuestionGrid();
+            renderQuestion();
+            startTimer();
+            setupAntiCheat();
+        }
+
+        function startTimer() {
+            updateTimerDisplay();
+            examTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(examTimer);
+                    forceSubmit("Waktu ujian telah habis!");
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer').textContent = `${m}:${s}`;
+        }
+
+        function renderQuestion() {
+            const q = questionsData[currentQuestionIdx];
+            document.getElementById('question-number').textContent = `Soal ${currentQuestionIdx + 1} / ${questionsData.length}`;
+            document.getElementById('question-text').textContent = q.q;
+
+            const optsContainer = document.getElementById('options-container');
+            optsContainer.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            q.options.forEach((optText, index) => {
+                const isSelected = studentAnswers[currentQuestionIdx] === index;
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-xl border-2 cursor-pointer transition flex items-center gap-4 ${isSelected ? 'border-blue-500 bg-blue-50' : 'border-gray-200 hover:bg-gray-50'}`;
+                div.onclick = () => selectOption(index);
+                
+                div.innerHTML = `
+                    <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center font-bold text-sm flex-shrink-0 ${isSelected ? 'border-blue-500 bg-blue-500 text-white' : 'border-gray-400 text-gray-600 bg-white'}">
+                        ${labels[index]}
+                    </div>
+                    <span class="text-gray-800 text-base leading-snug">${optText}</span>
+                `;
+                optsContainer.appendChild(div);
+            });
+
+            // Update Buttons Navigation
+            document.getElementById('btn-prev').disabled = currentQuestionIdx === 0;
+            if (currentQuestionIdx === questionsData.length - 1) {
+                document.getElementById('btn-next').classList.add('hidden');
+                document.getElementById('btn-submit').classList.remove('hidden');
+            } else {
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('btn-submit').classList.add('hidden');
+            }
+
+            updateGridUI();
+        }
+
+        function selectOption(index) {
+            studentAnswers[currentQuestionIdx] = index;
+            renderQuestion(); 
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIdx < questionsData.length - 1) {
+                currentQuestionIdx++;
+                renderQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIdx > 0) {
+                currentQuestionIdx--;
+                renderQuestion();
+            }
+        }
+
+        // --- QUESTION LIST GRID ---
+        function generateQuestionGrid() {
+            const grid = document.getElementById('question-grid');
+            grid.innerHTML = '';
+            for (let i = 0; i < questionsData.length; i++) {
+                const btn = document.createElement('button');
+                btn.id = `grid-btn-${i}`;
+                btn.className = 'grid-soal-btn unanswered';
+                btn.textContent = i + 1;
+                btn.onclick = () => {
+                    currentQuestionIdx = i;
+                    toggleQuestionList();
+                    renderQuestion();
+                };
+                grid.appendChild(btn);
+            }
+        }
+
+        function updateGridUI() {
+            for (let i = 0; i < questionsData.length; i++) {
+                const btn = document.getElementById(`grid-btn-${i}`);
+                if (!btn) continue;
+                
+                btn.className = 'grid-soal-btn'; // Reset
+                
+                if (studentAnswers[i] !== null) {
+                    btn.classList.add('answered');
+                } else {
+                    btn.classList.add('unanswered');
+                }
+
+                if (i === currentQuestionIdx) {
+                    btn.classList.add('current-num');
+                }
+            }
+        }
+
+        function toggleQuestionList() {
+            screens.qList.classList.toggle('hidden-screen');
+            updateGridUI();
+        }
+
+        // --- ANTI CHEAT SYSTEM ---
+        function setupAntiCheat() {
+            document.addEventListener("visibilitychange", handleVisibilityChange);
+            window.addEventListener("blur", handleVisibilityChange);
+        }
+
+        function handleVisibilityChange() {
+            if (!examActive) return;
+            // Jika dokumen/tab tidak terlihat
+            if (document.hidden || document.visibilityState === 'hidden') {
+                triggerWarning();
+            }
+        }
+
+        function triggerWarning() {
+            warningCount++;
+            if (warningCount === 1) {
+                document.getElementById('warning-message').textContent = "Peringatan 1: Anda terdeteksi keluar dari layar ujian! Jangan ulangi atau ujian akan dihentikan.";
+                screens.warning.classList.remove('hidden-screen');
+            } else if (warningCount === 2) {
+                document.getElementById('warning-message').textContent = "Peringatan 2 (Terakhir): Jika Anda keluar layar lagi, ujian akan otomatis dikumpulkan secara paksa!";
+                screens.warning.classList.remove('hidden-screen');
+            } else if (warningCount >= 3) {
+                forceSubmit("Terdeteksi pelanggaran berulang (keluar layar). Ujian otomatis dikumpulkan.");
+            }
+        }
+
+        function closeWarning() {
+            screens.warning.classList.add('hidden-screen');
+            if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(e=>console.log(e));
+        }
+
+        // --- SUBMISSION ---
+        function submitExamConfirm() {
+            // Tutup grid daftar soal jika sedang terbuka
+            screens.qList.classList.add('hidden-screen');
+
+            const unans = studentAnswers.filter(a => a === null).length;
+            let msg = unans > 0 
+                ? `Peringatan: Anda masih memiliki <b class="text-red-600">${unans} soal kosong</b> yang belum dijawab. Yakin ingin mengumpulkan sekarang?` 
+                : "Anda sudah menjawab semua soal. Apakah Anda yakin ingin mengumpulkan ujian ini sekarang?";
+            
+            // Panggil Custom Confirm Modal (bukan confirm() bawaan)
+            showModal('Konfirmasi Selesai', msg, 'confirm', processResult);
+        }
+
+        function forceSubmit(reason) {
+            screens.warning.classList.add('hidden-screen');
+            // Langsung proses hasil, lalu tampilkan info alert
+            processResult();
+            showModal('Ujian Dihentikan!', reason, 'alert');
+        }
+
+        function processResult() {
+            examActive = false;
+            clearInterval(examTimer);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+            window.removeEventListener("blur", handleVisibilityChange);
+
+            // Exit Fullscreen
+            if (document.exitFullscreen) {
+                document.exitFullscreen().catch(err => console.log(err));
+            }
+
+            let benar = 0;
+            questionsData.forEach((q, i) => {
+                if (studentAnswers[i] === q.answer) benar++;
+            });
+
+            let salah = questionsData.length - benar;
+            let nilai = benar * 2; // Total 50 soal * 2 = 100
+
+            // Show UI
+            screens.exam.classList.add('hidden-screen');
+            screens.qList.classList.add('hidden-screen');
+            screens.result.classList.remove('hidden-screen');
+
+            document.getElementById('res-benar').textContent = benar;
+            document.getElementById('res-salah').textContent = salah;
+            document.getElementById('res-nilai').textContent = nilai;
+            document.getElementById('res-name').textContent = currentStudent.name;
+            document.getElementById('res-class').textContent = currentStudent.class;
+
+            renderReview();
+            sendDataToSheet(currentStudent.name, currentStudent.class, benar, salah, nilai);
+        }
+
+        function renderReview() {
+            const container = document.getElementById('review-container');
+            container.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+
+            questionsData.forEach((q, i) => {
+                const sAns = studentAnswers[i];
+                const isCorrect = sAns === q.answer;
+                
+                let sAnsText = sAns !== null ? `${labels[sAns]}. ${q.options[sAns]}` : "Tidak dijawab";
+                let cAnsText = `${labels[q.answer]}. ${q.options[q.answer]}`;
+
+                const div = document.createElement('div');
+                div.className = `p-4 rounded-xl border-l-4 bg-white shadow-sm mb-3 ${isCorrect ? 'border-green-500' : 'border-red-500'}`;
+                
+                div.innerHTML = `
+                    <p class="font-bold text-sm mb-3 text-gray-800">Soal ${i+1}: <span class="font-normal text-gray-700">${q.q}</span></p>
+                    <div class="text-sm space-y-2 mb-3 bg-gray-50 p-3 rounded-lg border">
+                        <p class="${isCorrect ? 'text-green-700 font-bold' : 'text-red-700 font-bold'}">Jawaban Anda: <span class="font-normal">${sAnsText}</span></p>
+                        ${!isCorrect ? `<p class="text-green-700 font-bold">Kunci Jawaban: <span class="font-normal">${cAnsText}</span></p>` : ''}
+                    </div>
+                    <div class="bg-blue-50 p-3 rounded-lg text-sm text-blue-800 border border-blue-100">
+                        <strong>Pembahasan:</strong> ${q.exp}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // --- SPREADSHEET INTEGRATION ---
+        function sendDataToSheet(nama, kelas, benar, salah, nilai) {
+            const statusEl = document.getElementById('sync-status');
+            
+            const data = {
+                action: 'submit',
+                nama: nama,
+                kelas: kelas,
+                benar: benar,
+                salah: salah,
+                nilai: nilai,
+                waktu: new Date().toLocaleString('id-ID')
+            };
+
+            if(GOOGLE_SHEETS_URL.includes("XXXXXXXXX")) {
+                statusEl.innerHTML = "⚠️ <b>Catatan:</b> Data hanya tampil di layar. (Sistem Google Sheets belum dihubungkan).";
+                statusEl.className = "text-yellow-600 mt-2";
+                return;
+            }
+
+            fetch(GOOGLE_SHEETS_URL, {
+                method: 'POST',
+                mode: 'no-cors', 
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(() => {
+                statusEl.innerHTML = "✅ <b>Berhasil:</b> Data nilai telah tersimpan di server sekolah.";
+                statusEl.className = "text-green-600 mt-2";
+            })
+            .catch((error) => {
+                console.error('Error:', error);
+                statusEl.innerHTML = "❌ <b>Gagal:</b> Koneksi ke server terputus. Silakan screenshot halaman ini dan laporkan ke guru.";
+                statusEl.className = "text-red-600 mt-2";
+            });
+        }
+    </script>
+</body>
+</html>
